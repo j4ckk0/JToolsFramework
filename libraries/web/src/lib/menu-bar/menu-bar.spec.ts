@@ -4,8 +4,10 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Menu } from './menu';
 import { MenuBar } from './menu-bar';
+import { menuBarTexts } from './menu-bar-texts';
 
 const SETTINGS = { autoStop: true, port: 0, defaultPort: 8090, currentPort: 8090 };
+const ABOUT = { name: 'Bookshelf', version: '1.2.3', javaVersion: '25.0.5', language: 'en' };
 
 /** A program's page: its name, an entry of its own in File, a menu of its own, About's text. */
 @Component({
@@ -57,6 +59,7 @@ describe('MenuBar', () => {
     page = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     http.expectOne('api/settings').flush(SETTINGS);
+    http.expectOne('api/about').flush(ABOUT);
     await fixture.whenStable();
   });
 
@@ -159,5 +162,64 @@ describe('MenuBar', () => {
     await click('File ▾');
     await click('Quit Bookshelf');
     http.expectNone('api/quit');
+  });
+});
+
+/** The same page, its program speaking French whatever the server's language. */
+@Component({
+  imports: [MenuBar],
+  template: `<jtools-menu-bar name="Bookshelf" language="fr" />`,
+})
+class FrenchPage {}
+
+/** A page that gives no language: the menu bar speaks the server's. */
+@Component({
+  imports: [MenuBar],
+  template: `<jtools-menu-bar name="Bookshelf" />`,
+})
+class PlainPage {}
+
+describe('MenuBar in a language', () => {
+  async function menus(component: typeof FrenchPage, serverLanguage: string): Promise<string[]> {
+    TestBed.configureTestingModule({
+      imports: [component],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(component);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('api/settings').flush(SETTINGS);
+    // asked only when the program gives no language
+    http.match('api/about').forEach((request) => request.flush({ ...ABOUT, language: serverLanguage }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    http.verify();
+    const page = fixture.nativeElement as HTMLElement;
+    return [...page.querySelectorAll('.jtools-menubtn')].map((b) => b.textContent?.trim() ?? '');
+  }
+
+  it('speaks the language the program gives, whatever the server speaks', async () => {
+    expect(await menus(FrenchPage, 'en')).toEqual([
+      'Fichier ▾',
+      'Réglages ▾',
+      'Journal ▾',
+      'Aide ▾',
+    ]);
+  });
+
+  it("speaks the server's language when the program gives none", async () => {
+    expect(await menus(PlainPage, 'fr')).toEqual(['Fichier ▾', 'Réglages ▾', 'Journal ▾', 'Aide ▾']);
+  });
+
+  it('speaks English in a language it does not know', async () => {
+    expect(await menus(PlainPage, 'de')).toEqual(['File ▾', 'Settings ▾', 'Logs ▾', 'Help ▾']);
+  });
+
+  it('reads a language with its region, and says the program and values in each', () => {
+    expect(menuBarTexts('fr-FR').quit('Bookshelf')).toBe('Quitter Bookshelf');
+    expect(menuBarTexts('en-GB').portOutOfRange(1, 65535)).toBe(
+      'The port must be a whole number between 1 and 65535.',
+    );
+    expect(menuBarTexts(undefined).file).toBe('File');
   });
 });

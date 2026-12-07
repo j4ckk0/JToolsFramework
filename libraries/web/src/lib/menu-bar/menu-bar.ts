@@ -1,6 +1,7 @@
 import {
   Component,
   HostListener,
+  OnInit,
   ViewEncapsulation,
   computed,
   inject,
@@ -18,6 +19,7 @@ import {
 } from '../program-api.service';
 import { ThemeService } from '../theme.service';
 import { Menu, MenuBarState } from './menu';
+import { menuBarTexts } from './menu-bar-texts';
 
 /** The dialogs the menus open. */
 type Dialog = 'about' | 'runtime' | 'port';
@@ -25,9 +27,10 @@ type Dialog = 'about' | 'runtime' | 'port';
 /**
  * The page's top bar: the menus every program has, over the endpoints WebApp answers — File ▸ Quit, Settings (the dark
  * theme, the server's automatic stop, its port), Logs, Help (the embedded Java runtime, About) —, the program's own
- * menus between File and Settings, its name at the right, and a line under it saying how the last action went.
+ * menus between File and Settings, its name at the right, and a line under it saying how the last action went. It
+ * speaks English and French (menuBarTexts): the language a program gives it, else the server's (api/about).
  *
- *   <jtools-menu-bar name="Bookshelf" (stopped)="stopped.set(true)">
+ *   <jtools-menu-bar name="Bookshelf" language="fr" (stopped)="stopped.set(true)">
  *     <button fileItems type="button" (click)="open()">Open…</button>      ← File's own entries, above Quit
  *     <jtools-menu label="Books"> … </jtools-menu>                          ← the program's menus
  *     <button settingsItems type="button" (click)="prefs()">Shelves…</button> ← Settings' own entries, above its own
@@ -44,9 +47,14 @@ type Dialog = 'about' | 'runtime' | 'port';
   // its styles reach the entries a program gives (projected, so outside its view); every rule is scoped to jtools-menu-bar
   encapsulation: ViewEncapsulation.None,
 })
-export class MenuBar {
+export class MenuBar implements OnInit {
   /** The program's name: at the right of the bar, and in its menus' and dialogs' texts. */
   readonly name = input.required<string>();
+  /**
+   * The language of its texts — « en », « fr » —: a program whose page speaks one language gives it; without it, the
+   * server's (its --lang, else the machine's), as api/about says; English for one it does not speak.
+   */
+  readonly language = input<string>();
   /** Emitted once the server has stopped on File ▸ Quit: the page has nothing left to show. */
   readonly stopped = output<void>();
 
@@ -61,6 +69,8 @@ export class MenuBar {
   protected readonly portText = signal('');
   /** The major version of the server's Java runtime ('25' of '25.0.5'), when known. */
   protected readonly javaMajor = computed(() => this.about()?.javaVersion?.match(/^\d+/)?.[0]);
+  /** What it says, in its language. */
+  protected readonly t = computed(() => menuBarTexts(this.language() ?? this.about()?.language));
 
   private readonly state = inject(MenuBarState);
   private readonly api = inject(ProgramApiService);
@@ -73,6 +83,11 @@ export class MenuBar {
         /* server unreachable: the menu shows the defaults */
       },
     });
+  }
+
+  /** The server's language, asked only of a program that gives none (inputs are known from here on). */
+  ngOnInit(): void {
+    if (!this.language()) this.loadAbout();
   }
 
   /** A click anywhere closes the menus, an entry's included. */
@@ -100,7 +115,7 @@ export class MenuBar {
 
   /** File ▸ Quit: once confirmed, stops the server; the page then has nothing to show. */
   protected quit(): void {
-    if (!confirm(`Stop the ${this.name()} server and close this page?`)) return;
+    if (!confirm(this.t().quitConfirm(this.name()))) return;
     this.presence.stop();
     this.api.quit().subscribe({
       next: () => {
@@ -109,7 +124,7 @@ export class MenuBar {
       },
       error: (error) => {
         this.presence.start();
-        this.say(`Cannot stop the server: ${apiErrorMessage(error)}`);
+        this.say(this.t().cannotQuit(apiErrorMessage(error, this.t().unreachable)));
       },
     });
   }
@@ -126,13 +141,11 @@ export class MenuBar {
       next: (settings) => {
         this.settings.set(settings);
         this.say(
-          settings.autoStop
-            ? 'The server will stop by itself once the last page has been closed'
-            : `The server keeps running when the last page is closed: stop it with File ▸ Quit ${this.name()}`,
+          settings.autoStop ? this.t().autoStopOn : this.t().autoStopOff(this.name()),
           true,
         );
       },
-      error: (error) => this.say(apiErrorMessage(error)),
+      error: (error) => this.say(apiErrorMessage(error, this.t().unreachable)),
     });
   }
 
@@ -149,9 +162,7 @@ export class MenuBar {
     if (text) {
       chosen = Number(text);
       if (!Number.isInteger(chosen) || chosen < PORT_RANGE.MIN || chosen > PORT_RANGE.MAX) {
-        this.say(
-          `The port must be a whole number between ${PORT_RANGE.MIN} and ${PORT_RANGE.MAX}.`,
-        );
+        this.say(this.t().portOutOfRange(PORT_RANGE.MIN, PORT_RANGE.MAX));
         return;
       }
     }
@@ -161,12 +172,12 @@ export class MenuBar {
         this.dialog.set(null);
         this.say(
           settings.port
-            ? `Port set to ${settings.port}. Restart ${this.name()} to use it.`
-            : `Port reset to the default (${settings.defaultPort}). Restart ${this.name()} to use it.`,
+            ? this.t().portSet(settings.port, this.name())
+            : this.t().portReset(settings.defaultPort, this.name()),
           true,
         );
       },
-      error: (error) => this.say(apiErrorMessage(error)),
+      error: (error) => this.say(apiErrorMessage(error, this.t().unreachable)),
     });
   }
 
@@ -175,8 +186,8 @@ export class MenuBar {
   /** Logs ▸ Open the log: in the system's text viewer, by the server — which refuses a page of another computer. */
   protected openLog(): void {
     this.api.openLog().subscribe({
-      next: (answer) => this.say(`Opened in your text viewer: ${answer.file}`, true),
-      error: (error) => this.say(apiErrorMessage(error)),
+      next: (answer) => this.say(this.t().logOpened(answer.file), true),
+      error: (error) => this.say(apiErrorMessage(error, this.t().unreachable)),
     });
   }
 

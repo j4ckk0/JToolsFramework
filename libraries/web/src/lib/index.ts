@@ -6,6 +6,8 @@
 export { apiErrorMessage } from './api-error';
 export { Menu, MenuBarState } from './menu-bar/menu';
 export { MenuBar } from './menu-bar/menu-bar';
+export { MENU_BAR_LANGUAGES, menuBarTexts } from './menu-bar/menu-bar-texts';
+export type { MenuBarTexts } from './menu-bar/menu-bar-texts';
 export { PagePresenceService } from './page-presence.service';
 export { PORT_RANGE, ProgramApiService } from './program-api.service';
 export type { ProgramAbout, ProgramSettings } from './program-api.service';

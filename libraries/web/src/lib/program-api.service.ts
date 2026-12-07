@@ -10,6 +10,8 @@ export interface ProgramAbout {
   javaVersion?: string;
   /** The log file of this run; empty when it keeps none. */
   logFile?: string;
+  /** The language this run speaks where no page asks for one: its --lang, else the machine's (« fr », « en »). */
+  language?: string;
 }
 
 /**

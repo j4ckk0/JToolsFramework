@@ -32,8 +32,7 @@ switching on `data-theme`. Its `ApiService` keeps the business's API alone; the 
 - **The page's colours**: the styles read the page's CSS variables (`--background`, `--surface`, `--text`, `--muted`,
   `--border`, `--hover`, `--accent`, `--error-fill`, `--error-text`, `--ok-fill`, `--ok-text`), each with the light
   palette's value as a fallback, so that a page without them still shows a readable bar.
-- **English texts**, as the page's other library texts (`apiErrorMessage`); the server's own refusals stay in the
-  request's language.
+- **Texts in English and French** (section 7); the server's own refusals stay in the request's language.
 - **The runtime dialog follows the server's Java**: its Temurin and OpenJDK links are named after `javaVersion`'s major
   version, since the JDK is each project's `externals.conf`, not the framework's.
 - **One storage key, `jtools.theme`**: the browser keeps storage per origin, and each program has its own port.
@@ -95,4 +94,20 @@ they open — a dialog, a page — is the program's.
 
 **What changes for a project**: none until it gives `settingsItems`; a program that had a menu of its own for its
 settings can move its entries there.
+
+## 7. 1.7.2: the menu bar in the program's language
+
+**The need.** The server spoke English and French (`--lang`, `Accept-Language`, the catalogues), but the menu bar's
+texts were English only: a page in French showed File, Settings, Logs, Help and their dialogs in English beside its own
+French entries.
+
+**The change.** `menuBarTexts(language)` holds every text of the bar — menus, entries, tooltips, dialogs, messages — in
+English and French, a text naming the program or a value being a function of it. `MenuBar` takes a `language` input;
+without it, the server's (`/api/about` gives `language`, asked as the bar starts when no language is given); English for a language it does not
+speak. `apiErrorMessage(error, unreachable)` says an unreachable server in the words given, English by default.
+
+**What changes for a project**: none for one in English. A page that speaks one language gives it
+(`<jtools-menu-bar language="fr">`); a page that follows the run's language gives nothing, and the bar then asks
+`/api/about` as it starts: a page's test that answers `api/about` once with `expectOne` answers every such request
+(`match`), as the starter's does.
 

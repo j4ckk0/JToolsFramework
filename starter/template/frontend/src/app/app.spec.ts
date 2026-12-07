@@ -15,7 +15,10 @@ describe('App', () => {
   it('shows what the server says the application is', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('api/about').flush({ name: '__APP_NAME__', version: '1.2.3' });
+    // the page's and the menu bar's (the server's language)
+    TestBed.inject(HttpTestingController)
+      .match('api/about')
+      .forEach((request) => request.flush({ name: '__APP_NAME__', version: '1.2.3', language: 'en' }));
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('header')?.textContent).toContain('__APP_NAME__');
@@ -26,8 +29,8 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     TestBed.inject(HttpTestingController)
-      .expectOne('api/about')
-      .error(new ProgressEvent('error'));
+      .match('api/about')
+      .forEach((request) => request.error(new ProgressEvent('error')));
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('.error')?.textContent).toContain('cannot be reached');
   });

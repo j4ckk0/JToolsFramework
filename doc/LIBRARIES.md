@@ -115,7 +115,7 @@ List<Path> chosen = FileDialogs.chooseFilesToOpen("Open a book list", true, new 
 
 `@jtools/web`, TypeScript compiled with the project's page (jtools-parent unpacks it into `frontend/target/jtools-web`,
 `tsconfig.json`'s `paths` maps it): `provideJTools()` (the presence, started with the page), `PagePresenceService`
-(one stream per browser, its tabs taking turns), `apiErrorMessage()` (a refusal's `{"error"}` as a sentence),
+(one stream per browser, its tabs taking turns), `apiErrorMessage()` (a refusal's `{"error"}` as a sentence; an unreachable server in the words given),
 `ProgramApiService` (`/api/about`, `/api/settings`, `/api/quit`, `/api/log/open`, which `WebApp` answers),
 `ThemeService` (the light or dark palette), and the menu bar:
 
@@ -138,7 +138,9 @@ says so); **Settings** ▸ Dark theme (kept in the browser), Automatic stop (the
 **Logs** ▸ Open the log, its file under it; **Help** ▸ Embedded Java runtime… (the runtime the distributions bundle,
 its licence and source, named after the server's Java), About (name, version, Java, log file). `Menu` is one menu:
 one open at a time, closed by a click anywhere; an `<hr>` separates groups, `role="menuitemcheckbox"` with
-`aria-checked` draws a switch's tick. Their texts are English. Their colours are the page's CSS variables — the
+`aria-checked` draws a switch's tick. Their texts are in English or French (`menuBarTexts`): the
+`language` a program gives (`language="fr"`, a page that speaks one language), else the server's (`/api/about`'s
+`language`: `--lang`, else the machine's), English for any other. Their colours are the page's CSS variables — the
 starter's `styles.css`: `--background`, `--surface`, `--text`, `--muted`, `--border`, `--hover`, `--accent`,
 `--error-fill`, `--error-text`, `--ok-fill`, `--ok-text` —, the light palette's values where a page has none; Dark
 theme stamps `data-theme="light"` or `"dark"` on `<html>`, for the page's palette to switch on.
