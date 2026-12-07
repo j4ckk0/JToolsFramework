@@ -50,13 +50,16 @@ public final class Exchange extends HttpExchange {
     private final HttpExchange exchange;
     private final Catalogue programCatalogue;
     private final Catalogue serverCatalogue;
+    /** The user's chosen language, or null. */
+    private final Locale chosen;
     private final String rest;
     private byte[] body;
 
-    Exchange(HttpExchange exchange, Catalogue programCatalogue, Catalogue serverCatalogue, String rest) {
+    Exchange(HttpExchange exchange, Catalogue programCatalogue, Catalogue serverCatalogue, Locale chosen, String rest) {
         this.exchange = exchange;
         this.programCatalogue = programCatalogue;
         this.serverCatalogue = serverCatalogue;
+        this.chosen = chosen;
         this.rest = rest;
     }
 
@@ -109,8 +112,16 @@ public final class Exchange extends HttpExchange {
         return rest;
     }
 
-    /** The page's language among the program's (its {@code Accept-Language}), the program's default when none. */
+    /**
+     * The page's language among the program's: the one the user chose ({@link WebServer#languageChoice}) when the
+     * program speaks it, else its {@code Accept-Language}'s, else the program's default.
+     */
     public Locale language() {
+        if (chosen != null) {
+            for (Locale language : programCatalogue.languages()) {
+                if (language.getLanguage().equals(chosen.getLanguage())) return language;
+            }
+        }
         return programCatalogue.preferred(exchange.getRequestHeaders().getFirst(HEADER_ACCEPT_LANGUAGE));
     }
 

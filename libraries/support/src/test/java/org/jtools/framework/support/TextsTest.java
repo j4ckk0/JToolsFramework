@@ -48,6 +48,15 @@ class TextsTest {
         assertEquals(Locale.ENGLISH, texts.of(Locale.GERMAN).locale(), "a language it has not: the default");
     }
 
+    /** What a page is sent: every key of the language, those it lacks in the default's words. */
+    @Test
+    void givesEveryTextOfALanguage() {
+        java.util.Map<String, String> french = texts.of(Locale.FRENCH).all();
+        assertEquals("Bonjour {0}, de la part de {1}", french.get("greeting"));
+        assertEquals("only in English", french.get("only.english"));
+        assertEquals(texts.of(Locale.ENGLISH).all().keySet(), french.keySet());
+    }
+
     @Test
     void neverFollowsTheMachinesLanguage() {
         Locale machine = Locale.getDefault();

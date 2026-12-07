@@ -39,6 +39,30 @@
     >
       {{ t().serverPort }}
     </button>
+    @if (languages().length > 1) {
+      <hr />
+      <div class="jtools-menu-note">{{ t().language }}</div>
+      <button
+        type="button"
+        role="menuitemradio"
+        [attr.aria-checked]="!settings()?.language"
+        [title]="t().browserLanguageHint"
+        (click)="chooseLanguage('')"
+      >
+        {{ t().browserLanguage }}
+      </button>
+      @for (code of languages(); track code) {
+        <button
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="settings()?.language === code"
+          [attr.lang]="code"
+          (click)="chooseLanguage(code)"
+        >
+          {{ languageName(code) }}
+        </button>
+      }
+    }
   </jtools-menu>
 
   <jtools-menu [label]="t().logs" (opened)="loadAbout()">

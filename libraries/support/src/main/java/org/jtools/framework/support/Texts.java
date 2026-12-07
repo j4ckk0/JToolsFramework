@@ -21,7 +21,9 @@ package org.jtools.framework.support;
  */
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
+import java.util.TreeMap;
 
 /**
  * A program's texts in one language ({@link Catalogue#of}). {@code {0}}, {@code {1}}… are replaced by the arguments as
@@ -51,6 +53,13 @@ public final class Texts {
 
     public boolean has(String key) {
         return texts.getProperty(key) != null;
+    }
+
+    /** Every text of the language, by key, those it lacks taken from the default: what a page is sent to show. */
+    public Map<String, String> all() {
+        Map<String, String> all = new TreeMap<>();
+        for (String key : texts.stringPropertyNames()) all.put(key, texts.getProperty(key));
+        return all;
     }
 
     /** The text of a key, its {@code {0}}, {@code {1}}… replaced by the arguments; the key itself when there is none. */

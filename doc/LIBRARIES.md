@@ -38,10 +38,15 @@ What `launch` does, so that the program does not have to:
   unknown option refused with the usage (exit 2), a server that cannot start (exit 3) — said in the person's language,
   in a dialog when there is no console, and in English in the log;
 - **the port**, in this order: `--port`, the Settings menu's choice, `<id>.ini` beside the jar, the program's default;
+- **the language**: a page's, the one the user chose in Settings ▸ Language, else its browser's (`Accept-Language`),
+  among the catalogue's (`catalogue(...)`), else the catalogue's default; the run's (its console), `--lang`, else the
+  user's choice, else the machine's;
 - **the log**: the console and `~/.<id>/logs/<id>.0.log` (two files of 5 MB), in English — `org.jtools` and every logger
   under it at the level asked;
-- **the built-in endpoints**: `GET`/`POST /api/settings` (`autoStop`, `port`, `defaultPort`, `currentPort`, and the program's
-  fields), `GET /api/about` (`name`, `version`, `javaVersion`, `language`, `logFile`, and the program's), `POST /api/quit`,
+- **the built-in endpoints**: `GET`/`POST /api/settings` (`autoStop`, `port`, `defaultPort`, `currentPort`, `language` —
+  `""` for the browser's —, `languages`, the catalogue's, and the program's fields), `GET /api/about` (`name`, `version`,
+  `javaVersion`, `language`, the page's, `logFile`, and the program's), `GET /api/texts` (`language`, and `texts`: the
+  catalogue's every key in it, what the page shows), `POST /api/quit`,
   `POST /api/log/open` (the log in the system's viewer, for a page of this computer only);
 - **the browser**, opened on the page; **the stop**, once the last page has been closed for 15 s.
 
@@ -72,7 +77,8 @@ server.get("/api/books", ex -> books.list())                         // a List, 
   `IllegalArgumentException` (400), an exception mapped with `refuse`, a wrong method (405, with `Allow`), no such
   endpoint (404); anything else is a 500, its trace in the log.
 - **`Exchange`**, an endpoint's request: `text()`, `bytes()`, `json()`, `jsonObject()`, `query(name[, fallback])`, `rest()`,
-  `language()` (the page's, from `Accept-Language`), `texts()` (the program's texts in it), `fromThisComputer()`.
+  `language()` (the page's: the user's choice — `languageChoice` —, else its `Accept-Language`), `texts()` (the program's
+  texts in it), `fromThisComputer()`.
 - **Every request is checked first**: a `Host` that is not this computer's (or the `--host` given) is refused — the
   defence against DNS rebinding —, and so is a request changing state from another site's `Origin`.
 - **The page**: the files of the page's classpath folder, with an ETag (304 when unchanged); `index.html` for a path
@@ -91,7 +97,8 @@ Public for a technical reason: `Http` (the content types an `Answer` names: `Htt
 - **`Catalogue`** and **`Texts`**: a program's texts in each of its languages — the catalogue loads them, `of`
   gives one language's `Texts` —, `i18n/messages.properties` and
   `messages_fr.properties` in UTF-8; `{0}` placeholders without `MessageFormat`'s quoting, `tn` for plurals, an
-  `Accept-Language` header honoured (q-values, `fr-CA` is `fr`), a missing key answered as itself.
+  `Accept-Language` header honoured (q-values, `fr-CA` is `fr`), a missing key answered as itself; `all()` gives every
+  text of a language, what `/api/texts` sends the page.
 
 ```java
 Catalogue catalogue = Catalogue.load(MyApp.class, "i18n.messages", Locale.ENGLISH, Locale.FRENCH);
@@ -116,7 +123,10 @@ List<Path> chosen = FileDialogs.chooseFilesToOpen("Open a book list", true, new 
 `@jtools/web`, TypeScript compiled with the project's page (jtools-parent unpacks it into `frontend/target/jtools-web`,
 `tsconfig.json`'s `paths` maps it): `provideJTools()` (the presence, started with the page), `PagePresenceService`
 (one stream per browser, its tabs taking turns), `apiErrorMessage()` (a refusal's `{"error"}` as a sentence; an unreachable server in the words given),
-`ProgramApiService` (`/api/about`, `/api/settings`, `/api/quit`, `/api/log/open`, which `WebApp` answers),
+`ProgramApiService` (`/api/about`, `/api/settings`, `/api/texts`, `/api/quit`, `/api/log/open`, which `WebApp` answers),
+`TextsService` and the `t` pipe (the program's texts, as the server sends them: `{{ 'home.title' | t }}`,
+`{{ 'books.added' | t: title }}`, `tn` for a count; they follow a change of language, the last ones kept in the
+browser for a page whose server has gone),
 `ThemeService` (the light or dark palette), and the menu bar:
 
 ```html
@@ -135,12 +145,13 @@ List<Path> chosen = FileDialogs.chooseFilesToOpen("Open a book list", true, new 
 
 `MenuBar` gives every program the same menus: **File** ▸ Quit (the server stopped, then `stopped` emitted: the page
 says so); **Settings** ▸ Dark theme (kept in the browser), Automatic stop (the server's stop once its last page is closed), Server port…;
-**Logs** ▸ Open the log, its file under it; **Help** ▸ Embedded Java runtime… (the runtime the distributions bundle,
+**Settings** ▸ Language, for a program whose catalogue has two languages or more: the browser's, or one of them, kept
+by the server, the page's texts and the bar following at once; **Logs** ▸ Open the log, its file under it; **Help** ▸ Embedded Java runtime… (the runtime the distributions bundle,
 its licence and source, named after the server's Java), About (name, version, Java, log file). `Menu` is one menu:
 one open at a time, closed by a click anywhere; an `<hr>` separates groups, `role="menuitemcheckbox"` with
 `aria-checked` draws a switch's tick. Their texts are in English or French (`menuBarTexts`): the
-`language` a program gives (`language="fr"`, a page that speaks one language), else the server's (`/api/about`'s
-`language`: `--lang`, else the machine's), English for any other. Their colours are the page's CSS variables — the
+`language` a program gives (`language="fr"`, a page that speaks one language, which then offers no choice), else the
+page's as the server says it (`/api/about`'s `language`), English for any other. Their colours are the page's CSS variables — the
 starter's `styles.css`: `--background`, `--surface`, `--text`, `--muted`, `--border`, `--hover`, `--accent`,
 `--error-fill`, `--error-text`, `--ok-fill`, `--ok-text` —, the light palette's values where a page has none; Dark
 theme stamps `data-theme="light"` or `"dark"` on `<html>`, for the page's palette to switch on.

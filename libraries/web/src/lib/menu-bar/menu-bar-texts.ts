@@ -19,6 +19,9 @@ export interface MenuBarTexts {
   autoStopOff: (name: string) => string;
   serverPort: string;
   serverPortHint: string;
+  language: string;
+  browserLanguage: string;
+  browserLanguageHint: string;
 
   logs: string;
   openLog: string;
@@ -85,6 +88,10 @@ const ENGLISH: MenuBarTexts = {
     `The server keeps running when the last page is closed: stop it with File ▸ Quit ${name}`,
   serverPort: 'Server port…',
   serverPortHint: 'Choose the port the server listens on, kept for the next start',
+  language: 'Language',
+  browserLanguage: 'The browser’s',
+  browserLanguageHint:
+    'The language your browser prefers, when the program speaks it; the choice is kept for the next runs',
 
   logs: 'Logs',
   openLog: 'Open the log',
@@ -153,6 +160,10 @@ const FRENCH: MenuBarTexts = {
     `Le serveur continue de tourner quand la dernière page est fermée : arrêtez-le avec Fichier ▸ Quitter ${name}`,
   serverPort: 'Port du serveur…',
   serverPortHint: 'Choisir le port sur lequel le serveur écoute, gardé pour le prochain lancement',
+  language: 'Langue',
+  browserLanguage: 'Celle du navigateur',
+  browserLanguageHint:
+    'La langue que préfère votre navigateur, quand le programme la parle ; le choix est gardé pour les prochains lancements',
 
   logs: 'Journal',
   openLog: 'Ouvrir le journal',

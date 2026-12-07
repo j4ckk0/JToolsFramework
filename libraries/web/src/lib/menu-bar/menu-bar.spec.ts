@@ -165,6 +165,50 @@ describe('MenuBar', () => {
   });
 });
 
+describe('MenuBar ▸ Settings ▸ Language', () => {
+  it("offers the program's languages, and changes the page's at once", async () => {
+    TestBed.configureTestingModule({
+      imports: [PlainPage],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(PlainPage);
+    const http = TestBed.inject(HttpTestingController);
+    const page = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    http.expectOne('api/settings').flush({ ...SETTINGS, language: '', languages: ['en', 'fr'] });
+    http.expectOne('api/about').flush(ABOUT);
+    fixture.detectChanges();
+    const choices = [...page.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    expect(choices.map((c) => c.textContent?.trim())).toEqual(['The browser’s', 'English', 'Français']);
+    expect(choices[0].getAttribute('aria-checked')).toBe('true');
+    choices[2].click();
+    const saved = http.expectOne('api/settings');
+    expect(saved.request.body).toEqual({ language: 'fr' });
+    saved.flush({ ...SETTINGS, language: 'fr', languages: ['en', 'fr'] });
+    http.expectOne('api/texts').flush({ language: 'fr', texts: {} });
+    http.expectOne('api/about').flush({ ...ABOUT, language: 'fr' });
+    fixture.detectChanges();
+    const menus = [...page.querySelectorAll('.jtools-menubtn')].map((b) => b.textContent?.trim());
+    expect(menus).toEqual(['Fichier ▾', 'Réglages ▾', 'Journal ▾', 'Aide ▾']);
+    expect(page.querySelector('[role="menuitemradio"][lang="fr"]')?.getAttribute('aria-checked')).toBe('true');
+    http.verify();
+  });
+
+  it('offers no choice to a program with one language, nor to one that gives the bar its language', async () => {
+    TestBed.configureTestingModule({
+      imports: [FrenchPage],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(FrenchPage);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('api/settings').flush({ ...SETTINGS, language: '', languages: ['en', 'fr'] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="menuitemradio"]')).toBeNull();
+    http.verify();
+  });
+});
+
 /** The same page, its program speaking French whatever the server's language. */
 @Component({
   imports: [MenuBar],

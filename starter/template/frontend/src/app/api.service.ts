@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** What the business says of its state (GET api/status). */
+/** What the business says of its state (GET api/status), in the page's language. */
 export interface Status {
   summary: string;
 }

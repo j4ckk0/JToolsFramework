@@ -10,10 +10,13 @@ public final class __APP_NAME__ {
     /** The application's name, as the page and the console show it. */
     public static final String NAME = "__APP_NAME__";
 
-    /** What the business says of its state: the first answer of its own, before the real ones replace it. */
-    public record Status(String summary) {}
+    /**
+     * What the business says of its state: the first answer of its own, before the real ones replace it. A fact, not a
+     * sentence: the api module says it in the page's language.
+     */
+    public record Status(boolean ready) {}
 
     public Status status() {
-        return new Status(NAME + " is ready.");
+        return new Status(true);
     }
 }

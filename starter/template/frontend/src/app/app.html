@@ -1,20 +1,17 @@
 @if (stopped()) {
   <main class="stopped">
-    <p class="big">__APP_NAME__ stopped</p>
-    <p>The server has been shut down; you can close this window.</p>
+    <p class="big">{{ 'app.stopped' | t: name() }}</p>
+    <p>{{ 'app.stoppedDetail' | t }}</p>
   </main>
 } @else {
   <header>
     <!-- the program's own menus go inside, between File and Settings: <jtools-menu label="…"> -->
-    <jtools-menu-bar [name]="about()?.name ?? '__APP_NAME__'" (stopped)="stopped.set(true)" />
+    <jtools-menu-bar [name]="name()" (stopped)="stopped.set(true)" />
   </header>
 
   <main>
     @if (error(); as error) {
-      <p class="error">
-        {{ error }} Start the program again (scripts/linux/run.sh, or scripts\windows\run.bat), then
-        reload this page.
-      </p>
+      <p class="error">{{ error }} {{ 'app.restart' | t }}</p>
     }
     <router-outlet />
   </main>

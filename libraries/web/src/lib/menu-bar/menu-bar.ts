@@ -1,6 +1,7 @@
 import {
   Component,
   HostListener,
+  Injector,
   OnInit,
   ViewEncapsulation,
   computed,
@@ -17,6 +18,7 @@ import {
   ProgramApiService,
   ProgramSettings,
 } from '../program-api.service';
+import { TextsService } from '../texts.service';
 import { ThemeService } from '../theme.service';
 import { Menu, MenuBarState } from './menu';
 import { menuBarTexts } from './menu-bar-texts';
@@ -28,7 +30,9 @@ type Dialog = 'about' | 'runtime' | 'port';
  * The page's top bar: the menus every program has, over the endpoints WebApp answers — File ▸ Quit, Settings (the dark
  * theme, the server's automatic stop, its port), Logs, Help (the embedded Java runtime, About) —, the program's own
  * menus between File and Settings, its name at the right, and a line under it saying how the last action went. It
- * speaks English and French (menuBarTexts): the language a program gives it, else the server's (api/about).
+ * speaks English and French (menuBarTexts): the language a program gives it, else the page's as the server says it
+ * (api/about). A program whose texts are in two languages or more (WebApp.catalogue) gets Settings ▸ Language: the
+ * browser's, or one of them, kept by the server; its texts (TextsService) and the bar follow at once.
  *
  *   <jtools-menu-bar name="Bookshelf" language="fr" (stopped)="stopped.set(true)">
  *     <button fileItems type="button" (click)="open()">Open…</button>      ← File's own entries, above Quit
@@ -69,12 +73,16 @@ export class MenuBar implements OnInit {
   protected readonly portText = signal('');
   /** The major version of the server's Java runtime ('25' of '25.0.5'), when known. */
   protected readonly javaMajor = computed(() => this.about()?.javaVersion?.match(/^\d+/)?.[0]);
+  /** The languages to choose among in Settings: the program's, unless it gives the bar a language of its own. */
+  protected readonly languages = computed(() => (this.language() ? [] : (this.settings()?.languages ?? [])));
   /** What it says, in its language. */
   protected readonly t = computed(() => menuBarTexts(this.language() ?? this.about()?.language));
 
   private readonly state = inject(MenuBarState);
   private readonly api = inject(ProgramApiService);
   private readonly presence = inject(PagePresenceService);
+  // TextsService is asked for only when the language changes: a program that shows none of its texts never loads them
+  private readonly injector = inject(Injector);
 
   constructor() {
     this.api.settings().subscribe({
@@ -147,6 +155,31 @@ export class MenuBar implements OnInit {
       },
       error: (error) => this.say(apiErrorMessage(error, this.t().unreachable)),
     });
+  }
+
+  /** Settings ▸ Language: '' for the browser's; the server keeps it, the program's texts and the bar follow. */
+  protected chooseLanguage(code: string): void {
+    this.api.saveSettings({ language: code }).subscribe({
+      next: (settings) => {
+        this.settings.set(settings);
+        // the service asks for the texts as it is made; one made before asks again
+        const texts = this.injector.get(TextsService);
+        if (texts.loaded()) texts.load();
+        this.loadAbout();
+      },
+      error: (error) => this.say(apiErrorMessage(error, this.t().unreachable)),
+    });
+  }
+
+  /** A language's name in that language (« Français », « English »), as a list of languages shows it. */
+  protected languageName(code: string): string {
+    let name = code;
+    try {
+      name = new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+    } catch {
+      /* a code the browser does not know: shown as it is */
+    }
+    return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
   }
 
   /** Settings ▸ Server port…: the port of the next start; the field left empty, the default. */

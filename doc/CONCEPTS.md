@@ -111,6 +111,9 @@ The rules a project on the framework is reviewed by (the framework's CLAUDE.md h
 - **Dependencies point one way** (server → core, page → API). A file past 500 lines names its responsibilities;
   past 1000, it is a finding.
 - Texts people read are constants or i18n keys, not literals scattered in the code (a `Catalogue`, its `Texts` in each language).
+  A page's texts are the server's too: its `api` module holds the catalogue (core answers facts, never sentences), the
+  framework sends it to the page (`/api/texts`), and the page shows `{{ 'key' | t }}` — one language or several, the
+  user choosing in Settings ▸ Language.
 
 ---
 

@@ -49,7 +49,7 @@ import org.jtools.framework.support.Json;
 /**
  * A local web application's program: the browser is its window. It reads the command line, the user's settings and
  * the installation's {@code <id>.ini}, sets up the log, starts a {@link WebServer} with the application's endpoints and
- * its own ({@code /api/settings}, {@code /api/about}, {@code /api/quit}, {@code /api/log/open}), opens the page, and
+ * its own ({@code /api/settings}, {@code /api/about}, {@code /api/texts}, {@code /api/quit}, {@code /api/log/open}), opens the page, and
  * stops once the last page has been closed ({@link PageWatch}) — unless {@code --keep-alive}, {@code --no-browser}, or
  * the user switched the automatic stop off. A startup failure is said in the user's language, on the console and in a
  * dialog when there is no console to read it (the {@code .exe}); the exit code says which: 2 for a command line that
@@ -68,11 +68,12 @@ public final class WebApp {
     private static final Logger LOG = Logger.getLogger(WebApp.class.getName());
 
     /** The framework's own endpoints. */
-    public static final String SETTINGS = WebServer.API + "/settings", ABOUT = WebServer.API + "/about", QUIT = WebServer.API + "/quit",
+    public static final String SETTINGS = WebServer.API + "/settings", ABOUT = WebServer.API + "/about", TEXTS = WebServer.API + "/texts",
+            QUIT = WebServer.API + "/quit",
             LOG_OPEN = WebServer.API + "/log/open";
     private static final String J_AUTO_STOP = "autoStop", J_PORT = "port", J_DEFAULT_PORT = "defaultPort", J_CURRENT_PORT = "currentPort",
             J_NAME = "name", J_VERSION = "version", J_JAVA_VERSION = "javaVersion", J_LANGUAGE = "language", J_LOG_FILE = "logFile",
-            J_OK = "ok", J_FILE = "file";
+            J_LANGUAGES = "languages", J_TEXTS = "texts", J_OK = "ok", J_FILE = "file";
     private static final int EXIT_USAGE = 2, EXIT_CANNOT_START = 3, QUIT_WAIT_SECONDS = 1;
 
     private final String name;
@@ -122,7 +123,10 @@ public final class WebApp {
         return this;
     }
 
-    /** The program's texts and languages: the pages' languages ({@code Exchange.texts()}), and the help of its options when they are keys of it. */
+    /**
+     * The program's texts and languages: the pages' languages ({@code Exchange.texts()}, {@code /api/texts}, Settings ▸
+     * Language when it has two or more), and the help of its options when they are keys of it.
+     */
     public WebApp catalogue(Catalogue programCatalogue) {
         this.catalogue = programCatalogue;
         return this;
@@ -184,8 +188,8 @@ public final class WebApp {
 
     /**
      * The language this run speaks where no page asks for one — its console, and what the program says to a client
-     * that names none (a tool endpoint other programs call): {@code --lang}'s, else the machine's. Known once the command line is
-     * read, so from {@link #endpoints} on.
+     * that names none (a tool endpoint other programs call): {@code --lang}'s, else the one the user chose in Settings,
+     * else the machine's. Known once the command line is read, so from {@link #endpoints} on.
      */
     public Locale language() {
         return language;
@@ -213,8 +217,8 @@ public final class WebApp {
             fail(e.getMessage(), e.in(console) + System.lineSeparator() + usage(console), EXIT_USAGE);
             return;
         }
-        console = console(options);
-        language = options.lang() != null ? options.lang() : Locale.getDefault();
+        language = runLanguage(options);
+        console = AppTexts.CATALOGUE.of(language);
         if (options.help()) {
             System.out.println(usage(console));
             return;
@@ -259,7 +263,7 @@ public final class WebApp {
         } catch (CommandLine.UsageException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-        language = options.lang() != null ? options.lang() : Locale.getDefault();
+        language = runLanguage(options);
         commandLine.handOver(options.operands());
         exit = code -> {};
         return startServer(options, program);
@@ -273,6 +277,7 @@ public final class WebApp {
         UserSettings settings = UserSettings.of(id);
         WebServer server = new WebServer(pageRoot, new PageWatch(grace));
         if (catalogue != null) server.catalogue(catalogue);
+        server.languageChoice(() -> settings.language().orElse(null));
         builtInEndpoints(server, settings, program);
         endpoints.accept(server);   // after the framework's: an endpoint of the program's own replaces one of them (logged)
         server.start(options.host(), options.port());
@@ -298,12 +303,16 @@ public final class WebApp {
                   Texts say = AppTexts.CATALOGUE.of(ex.language());
                   if (asked.containsKey(J_AUTO_STOP) && !(asked.get(J_AUTO_STOP) instanceof Boolean)) throw new WebServer.Refusal(400, say.t("settings.autoStop"));
                   if (asked.containsKey(J_PORT) && !(asked.get(J_PORT) instanceof Number n && isPortOrUnset(n))) throw new WebServer.Refusal(400, say.t("settings.port"));
+                  if (asked.containsKey(J_LANGUAGE) && !(asked.get(J_LANGUAGE) instanceof String code && (code.isEmpty() || languageCodes().contains(code)))) {
+                      throw new WebServer.Refusal(400, say.t("settings.language", String.join(", ", languageCodes())));
+                  }
                   if (settingsFields != null) settingsFields.write(asked, ex);   // the program's own refusals before anything is kept
                   if (asked.get(J_AUTO_STOP) instanceof Boolean on) {
                       server.pages().setAutoStop(on);
                       settings.setAutoStop(on);
                   }
                   if (asked.get(J_PORT) instanceof Number port) settings.setPort(port.intValue());
+                  if (asked.get(J_LANGUAGE) instanceof String code) settings.setLanguage(code.isEmpty() ? null : Locale.of(code));
                   return settings(server, settings);
               })
               .get(ABOUT, ex -> {
@@ -311,10 +320,16 @@ public final class WebApp {
                   about.put(J_NAME, name);
                   about.put(J_VERSION, Installation.version(program));
                   about.put(J_JAVA_VERSION, System.getProperty("java.version"));
-                  about.put(J_LANGUAGE, Locale.getDefault().getLanguage());
+                  about.put(J_LANGUAGE, ex.language().getLanguage());
                   about.put(J_LOG_FILE, Logging.file() == null ? "" : Logging.file().toString());
                   aboutFields.accept(about);
                   return about;
+              })
+              .get(TEXTS, ex -> {
+                  Map<String, Object> texts = Json.obj();
+                  texts.put(J_LANGUAGE, ex.language().getLanguage());
+                  texts.put(J_TEXTS, catalogue == null ? Map.of() : ex.texts().all());
+                  return texts;
               })
               .post(QUIT, ex -> {
                   LOG.info("Quit asked from the page: " + name + " stops.");
@@ -330,8 +345,15 @@ public final class WebApp {
         answer.put(J_PORT, settings.port().orElse(UserSettings.PORT_UNSET));
         answer.put(J_DEFAULT_PORT, defaultPort);
         answer.put(J_CURRENT_PORT, server.port());
+        answer.put(J_LANGUAGE, settings.language().map(Locale::getLanguage).orElse(""));
+        answer.put(J_LANGUAGES, languageCodes());
         if (settingsFields != null) settingsFields.read(answer);
         return answer;
+    }
+
+    /** The languages the program's pages speak, as codes, the default first; none without a catalogue. */
+    private List<String> languageCodes() {
+        return catalogue == null ? List.of() : catalogue.languages().stream().map(Locale::getLanguage).toList();
     }
 
     private static boolean isPortOrUnset(Number n) {
@@ -364,9 +386,10 @@ public final class WebApp {
         return new CommandLine.Program(name, id, defaultPort, catalogue);
     }
 
-    /** The console's texts: in the language --lang named, else the machine's. */
-    private Texts console(LaunchOptions options) {
-        return AppTexts.CATALOGUE.of(options.lang() != null ? options.lang() : Locale.getDefault());
+    /** The language of a run where no page asks for one: --lang's, else the one the user chose in Settings, else the machine's. */
+    private Locale runLanguage(LaunchOptions options) {
+        if (options.lang() != null) return options.lang();
+        return UserSettings.of(id).language().orElse(Locale.getDefault());
     }
 
     /** A failure said with one of jtools-app's texts: English in the log, the console's language to the person. */

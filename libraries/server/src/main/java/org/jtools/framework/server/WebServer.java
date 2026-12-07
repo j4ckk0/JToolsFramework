@@ -33,6 +33,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -113,6 +114,7 @@ public final class WebServer implements AutoCloseable {
     private final StaticFiles files;
     private final PageWatch pages;
     private Catalogue catalogue = SERVER_CATALOGUE;
+    private Supplier<Locale> languageChoice = () -> null;
     private HttpServer http;
     private HttpContext context;
     private ExecutorService executor;
@@ -134,6 +136,15 @@ public final class WebServer implements AutoCloseable {
     /** The program's texts and languages: what {@link Exchange#language()} chooses among, {@link Exchange#texts()} answers in. */
     public WebServer catalogue(Catalogue programCatalogue) {
         this.catalogue = programCatalogue;
+        return this;
+    }
+
+    /**
+     * The language the user chose (the Settings menu), asked at each request: when the catalogue has it, every page
+     * speaks it, whatever its {@code Accept-Language}; null when they chose none.
+     */
+    public WebServer languageChoice(Supplier<Locale> choice) {
+        this.languageChoice = choice;
         return this;
     }
 
@@ -339,7 +350,7 @@ public final class WebServer implements AutoCloseable {
             mount.handler().handle(ex);
             return;
         }
-        Exchange exchange = new Exchange(ex, catalogue, SERVER_CATALOGUE, mount.prefix() ? path.substring(mount.path().length()) : "");
+        Exchange exchange = new Exchange(ex, catalogue, SERVER_CATALOGUE, languageChoice.get(), mount.prefix() ? path.substring(mount.path().length()) : "");
         Object answer;
         try {
             answer = mount.endpoint().answer(exchange);

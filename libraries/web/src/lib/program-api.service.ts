@@ -16,14 +16,24 @@ export interface ProgramAbout {
 
 /**
  * The server's settings, kept from one run to the next by WebApp (GET and POST api/settings): its automatic stop, the
- * port chosen for its next start (0: none, the default applies), the default and the port it listens on now. A
- * program's own fields (SettingsFields on the server) come beside these.
+ * port chosen for its next start (0: none, the default applies), the default and the port it listens on now, the
+ * language chosen ('': none, the browser's applies) among those the program's pages speak. A program's own fields
+ * (SettingsFields on the server) come beside these.
  */
 export interface ProgramSettings {
   autoStop: boolean;
   port: number;
   defaultPort: number;
   currentPort: number;
+  language: string;
+  /** The program's languages, as codes, its default first; none when it has no texts of its own. */
+  languages: string[];
+}
+
+/** The program's texts in the page's language (api/texts): its catalogue's, by key, `{0}` placeholders left in. */
+export interface ProgramTexts {
+  language: string;
+  texts: Record<string, string>;
 }
 
 /** The ports api/settings takes: UNSET clears the choice. */
@@ -47,9 +57,14 @@ export class ProgramApiService {
 
   /** Changes what is given and answers the settings as they now are. */
   saveSettings(
-    changes: Partial<Pick<ProgramSettings, 'autoStop' | 'port'>>,
+    changes: Partial<Pick<ProgramSettings, 'autoStop' | 'port' | 'language'>>,
   ): Observable<ProgramSettings> {
     return this.http.post<ProgramSettings>('api/settings', changes);
+  }
+
+  /** The program's texts in the language the page is to speak: the user's choice, else the browser's. */
+  texts(): Observable<ProgramTexts> {
+    return this.http.get<ProgramTexts>('api/texts');
   }
 
   /** Stops the server: it answers, then exits. */

@@ -40,6 +40,7 @@ import java.util.prefs.Preferences;
 
 import org.jtools.framework.server.Exchange;
 import org.jtools.framework.server.WebServer;
+import org.jtools.framework.support.Catalogue;
 import org.jtools.framework.support.Json;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -177,6 +178,67 @@ class BuiltInEndpointsTest {
         app[0] = WebApp.named("JToolsTest").id(ID);
         try (WebServer other = app[0].start("--port", "0")) {
             assertEquals(java.util.Locale.getDefault(), app[0].language(), "the machine's without --lang");
+        }
+    }
+
+    private HttpResponse<String> get(WebServer on, String path, String acceptLanguage) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create(on.url() + path.substring(1))).header("Accept-Language", acceptLanguage).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** A program speaking English and French: its pages follow the browser until the user chooses, then the choice. */
+    @Test
+    void speaksTheLanguageTheUserChoseElseTheBrowsers() throws Exception {
+        Catalogue page = Catalogue.load(BuiltInEndpointsTest.class, "org.jtools.framework.app.test-page", java.util.Locale.ENGLISH, java.util.Locale.FRENCH);
+        WebApp app = WebApp.named("JToolsTest").id(ID).catalogue(page);
+        try (WebServer other = app.start("--port", "0")) {
+            Map<?, ?> settings = json(get(other, WebApp.SETTINGS, "fr"));
+            assertEquals("", settings.get("language"), "none chosen");
+            assertEquals(List.of("en", "fr"), settings.get("languages"));
+
+            Map<?, ?> texts = json(get(other, WebApp.TEXTS, "fr-FR,fr;q=0.9"));
+            assertEquals("fr", texts.get("language"), "the browser's");
+            assertEquals("Livres", ((Map<?, ?>) texts.get("texts")).get("page.title"));
+            assertEquals("fr", json(get(other, WebApp.ABOUT, "fr")).get("language"));
+
+            HttpResponse<String> chosen = client.send(HttpRequest.newBuilder(URI.create(other.url() + "api/settings"))
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"language\":\"en\"}")).build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals("en", json(chosen).get("language"));
+            assertEquals(java.util.Optional.of(java.util.Locale.ENGLISH), UserSettings.of(ID).language(), "kept for the next runs");
+            assertEquals("Books", ((Map<?, ?>) json(get(other, WebApp.TEXTS, "fr")).get("texts")).get("page.title"), "the choice before the browser's");
+            assertEquals("en", json(get(other, WebApp.ABOUT, "fr")).get("language"));
+
+            HttpResponse<String> unknown = client.send(HttpRequest.newBuilder(URI.create(other.url() + "api/settings"))
+                    .header("Accept-Language", "en").POST(HttpRequest.BodyPublishers.ofString("{\"language\":\"de\"}")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(400, unknown.statusCode());
+            assertEquals("language: \"\" (the browser's), or one of en, fr", json(unknown).get("error"));
+
+            client.send(HttpRequest.newBuilder(URI.create(other.url() + "api/settings"))
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"language\":\"\"}")).build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(java.util.Optional.empty(), UserSettings.of(ID).language(), "\"\" forgets it");
+            assertEquals("fr", json(get(other, WebApp.TEXTS, "fr")).get("language"), "the browser's again");
+        }
+    }
+
+    /** A program with no texts of its own offers no language to choose, and sends the page none. */
+    @Test
+    void aProgramWithoutTextsHasNoLanguageToChoose() throws Exception {
+        assertEquals(List.of(), json(get(WebApp.SETTINGS)).get("languages"));
+        assertEquals(Map.of(), json(get(WebApp.TEXTS)).get("texts"));
+    }
+
+    /** Without --lang, the run speaks the language the user chose in Settings before the machine's. */
+    @Test
+    void runsInTheChosenLanguageWithoutLang() throws Exception {
+        UserSettings.of(ID).setLanguage(java.util.Locale.FRENCH);
+        WebApp app = WebApp.named("JToolsTest").id(ID);
+        try (WebServer other = app.start("--port", "0")) {
+            assertEquals(java.util.Locale.FRENCH, app.language());
+        }
+        app = WebApp.named("JToolsTest").id(ID);
+        try (WebServer other = app.start("--port", "0", "--lang", "en")) {
+            assertEquals(java.util.Locale.ENGLISH, app.language(), "--lang first");
         }
     }
 

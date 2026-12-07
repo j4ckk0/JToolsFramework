@@ -15,7 +15,7 @@ business; an Angular page is its view only. It serves `http://127.0.0.1:__APP_PO
 | Module | Key files |
 |---|---|
 | `core/` the business, pure Java | `__APP_NAME__.java` (the one entry point) |
-| `api/` | `__APP_NAME__Api.java` (`endpoints(server, application)`: core → JSON) |
+| `api/` | `__APP_NAME__Api.java` (`endpoints(server, application)`: core → JSON; `TEXTS`, the page's texts: `src/main/resources/…/api/texts.properties` in English, `texts_fr.properties` in French) |
 | `frontend/` Angular, signals, standalone, zoneless | `src/app/api.service.ts` (TS mirror of the API), `app.ts`, `app.routes.ts`, `home/`; `@jtools/web` is unpacked in `target/jtools-web` |
 | `app/` | `Launcher.java` (a `WebApp` with the API's endpoints) |
 
@@ -37,6 +37,9 @@ scripts/linux/package.sh             # releases/__APP_ID__-<version>-{linux.tar.
   refreshes them at the `JTOOLS_VERSION` of `jtools.conf`. Project-only extras go in `scripts/linux/*.local.sh`.
 - **Versions** are set once: the program's in the root `pom.xml` (`<revision>`, `jtools.app.windowsVersion`), the
   framework's as the parent's version, the externals' in `externals.conf`.
+- **Texts people read are keys of the api module's catalogue** (`texts.properties`, `texts_fr.properties`, the same
+  keys): core answers facts, never sentences; an endpoint says them with `ex.texts()`; the page shows
+  `{{ 'key' | t }}` (`TextPipe`), never a literal. Settings ▸ Language lets the user choose among the catalogue's.
 - **Port** __APP_PORT__: `Launcher.DEFAULT_PORT`, `jtools.app.port`, `frontend/proxy.conf.json` (LauncherTest checks).
 - **Style**: comments and docs in plain explanatory prose stating intent. Commit messages: a feature title in plain
   English.

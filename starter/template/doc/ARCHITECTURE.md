@@ -19,14 +19,15 @@ beyond what it displays; it asks `api/…` and shows the answer. A rule found in
 | Module | Package | What it is |
 |---|---|---|
 | `core` | `org.jtools.__APP_ID__.core` | the business: `__APP_NAME__`, the one entry point |
-| `api` | `org.jtools.__APP_ID__.api` | the HTTP API over core: `__APP_NAME__Api.endpoints(server, application)` |
+| `api` | `org.jtools.__APP_ID__.api` | the HTTP API over core: `__APP_NAME__Api.endpoints(server, application)`; the texts the page shows, in English and French (`__APP_NAME__Api.TEXTS`) |
 | `frontend` | — (Angular) | the page, as a jar of `static/` resources |
 | `app` | `org.jtools.__APP_ID__.app` | the program: `Launcher`, a `WebApp` serving the API |
 
 What is not here is JToolsFramework's: `WebServer` (the endpoints, the page, the presence, the Host and Origin checks),
 `Exchange` (what an endpoint reads of a request), `PageWatch` (the stop once the last page has gone), `WebApp` (the command
-line, the Settings menu's port, the `.ini`, the log, the browser, and the endpoints `/api/settings`, `/api/about`,
-`/api/quit`, `/api/log/open`), `@jtools/web` (the page's presence, the server's errors, the menu bar and its endpoints), the build (`jtools-parent`:
+line, the Settings menu's port and language, the `.ini`, the log, the browser, and the endpoints `/api/settings`,
+`/api/about`, `/api/texts`, `/api/quit`, `/api/log/open`), `@jtools/web` (the page's presence, the server's errors, the
+program's texts and the `t` pipe, the menu bar and its endpoints), the build (`jtools-parent`:
 the page, the program's jar, the jlink distributions) and the scripts. Its `doc/CONCEPTS.md` says the conventions.
 
 ## The API

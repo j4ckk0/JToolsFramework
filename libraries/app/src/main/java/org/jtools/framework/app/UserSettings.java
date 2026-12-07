@@ -20,18 +20,21 @@ package org.jtools.framework.app;
  * #L%
  */
 
+import java.util.Locale;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.prefs.Preferences;
 
 /**
  * What the user changes from the page's Settings menu, kept from one run to the next in their {@link Preferences}
  * (the registry on Windows, {@code ~/.java/.userPrefs} on Linux): whether the program stops once its last page is
- * closed, and the port it listens on — the one before the {@code .ini}'s, after the command line's. The program keeps
+ * closed, the port it listens on — the one before the {@code .ini}'s, after the command line's —, and the language it
+ * speaks, before the browser's and the machine's, after the command line's {@code --lang}. The program keeps
  * its own choices beside them, in {@link #node()}.
  */
 public final class UserSettings {
 
-    private static final String AUTO_STOP = "autoStop", PORT = "port", NODE_PROPERTY_SUFFIX = ".preferences", NODE_PREFIX = "org/jtools/";
+    private static final String AUTO_STOP = "autoStop", PORT = "port", LANGUAGE = "language", NODE_PROPERTY_SUFFIX = ".preferences", NODE_PREFIX = "org/jtools/";
     /** A port not chosen: the {@code .ini}'s, else the program's default. */
     public static final int PORT_UNSET = 0;
 
@@ -67,6 +70,17 @@ public final class UserSettings {
     /** Keeps the port for the next runs; {@link #PORT_UNSET} forgets it. */
     public void setPort(int port) {
         if (port == PORT_UNSET) node.remove(PORT); else node.putInt(PORT, port);
+    }
+
+    /** The language the user chose from the Settings menu; empty when they chose none. */
+    public Optional<Locale> language() {
+        String code = node.get(LANGUAGE, "");
+        return code.isEmpty() ? Optional.empty() : Optional.of(Locale.of(code));
+    }
+
+    /** Keeps the language for the next runs; null forgets it, the browser's and the machine's speaking again. */
+    public void setLanguage(Locale language) {
+        if (language == null) node.remove(LANGUAGE); else node.put(LANGUAGE, language.getLanguage());
     }
 
     /** The node of the program's own settings, beside these. */
