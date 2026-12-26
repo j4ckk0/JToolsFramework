@@ -108,7 +108,14 @@ cd Bookshelf
 scripts/linux/run.sh
 ```
 
-*You should see* the page in your browser, and on the console:
+*You should see* the page in your browser, here with its Settings menu open:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/new-project-dark.png">
+  <img src="images/new-project-light.png" width="860" alt="The new project's page, its Settings menu open">
+</picture>
+
+and on the console:
 
 ```
 … INFO    org.jtools.framework.app.WebApp - Bookshelf 0.1.0 is ready on http://127.0.0.1:8090/; it stops when its last page is closed (or Ctrl+C); log: ~/.bookshelf/logs/bookshelf.0.log

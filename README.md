@@ -1,11 +1,135 @@
 # JToolsFramework
 
-**JToolsFramework helps Java developers build a local web application**: a program that runs on the user's
-computer, with a Java server holding all the business logic and a web page in the browser as its user interface. The
-server's endpoints form an HTTP API — JSON in, JSON out — so scripts and other programs can use the application just as
-its page does ([A page and an API](#a-page-and-an-api)).
+**Write the business logic in Java; get a complete local application around it.** JToolsFramework is for Java
+developers who want to give a tool a real user interface: a program that runs on the user's own computer, with a Java
+server deciding everything and a web page in the browser showing it.
 
-You write the business logic, the API's endpoints and the page; JToolsFramework provides the rest.
+One command makes the project. This is what it runs, before you have written a line:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="doc/images/new-project-dark.png">
+  <img src="doc/images/new-project-light.png" width="860" alt="A new project's page: its File, Settings, Logs and Help menus, with Settings open on the dark theme, the automatic stop, the server's port and the language">
+</picture>
+
+**[Download JToolsFramework 1.8.0](https://github.com/j4ckk0/JToolsFramework/releases/tag/v1.8.0)** ·
+[Try it](#try-it) · [Quick start](#quick-start-a-new-project-step-by-step) · [Documentation](doc/README.md) ·
+Apache License 2.0
+
+## Why you might like it
+
+- **Nothing to install first.** No Java, Maven nor Node.js on your machine: a project downloads its own, at the
+  versions it names, and builds the same on every computer.
+- **Nothing to install for your users either.** One command packages the program for Linux, macOS and Windows, each
+  archive with its own trimmed Java runtime. A new project's are under 40 MB: unpack, run.
+- **It behaves like an application.** It opens its page when it starts, and stops by itself once the last page is
+  closed. A new project already has its menus, settings, log, dark theme and choice of language.
+- **Small, and yours to read.** The Java libraries need the JDK and nothing else. `hello`, below, is a jar of about 85 KB
+  with the framework in it.
+- **A page and an API at once.** Every endpoint is plain HTTP and JSON, so a script can use your program just as its page
+  does.
+- **Working code from the first minute.** A new project comes with its layers separated, a first endpoint, its tests and
+  its build, on Linux and on Windows alike.
+
+## A whole program
+
+```java
+public static void main(String[] args) {
+    WebApp.named("Hello").defaultPort(8089).pageRoot("web")
+          .endpoints(server -> server.get("/api/hello", ex -> Map.of("message", "Hello, " + ex.query("name", "world") + "!")))
+          .launch(args);
+}
+```
+
+With its page, one HTML file, that is all of [examples/hello](examples/hello): the server, the command line
+(`--port`, `--help`…), the browser opened, the log and the stop are the framework's. A script asks it the same way:
+
+```bash
+curl 'http://127.0.0.1:8089/api/hello?name=script'   # {"message":"Hello, script!"}
+```
+
+## Try it
+
+**On Linux**, with `bash`, `curl`, `unzip` and `tar`:
+
+```bash
+curl -fsSLO https://github.com/j4ckk0/JToolsFramework/releases/download/v1.8.0/jtools-1.8.0.tar.gz
+tar xzf jtools-1.8.0.tar.gz
+jtools-1.8.0/install.sh Bookshelf --dir ~/bookshelf    # the framework installed, your project made and built
+~/bookshelf/scripts/linux/run.sh                       # its page opens in your browser
+```
+
+**On Windows 10 or later**: download
+[jtools-1.8.0.zip](https://github.com/j4ckk0/JToolsFramework/releases/download/v1.8.0/jtools-1.8.0.zip), extract it, and
+double-click `install.bat`; then `scripts\windows\run.bat` in your project's folder.
+
+The first project downloads its tools, about 450 MB, into its own folder. The framework itself goes into `~/.m2`, and
+the `jtools` command into `~/.local/bin`.
+
+**Is it for you?** Yes for a tool that one person runs on their own computer: a to-do list, a bookshelf.
+Not for a public web site: the server listens to this computer only, by default, and has no
+user accounts nor authentication.
+
+## Quick start: a new project, step by step
+
+**0. What you need**: Linux, with `bash`, `curl`, `unzip` and `tar`; or Windows 10 or later, which has what it needs.
+Nothing else — no Java, Maven nor Node.js to install: a project downloads its own into its `external/` folder the
+first time (about 450 MB).
+
+**1. Download the delivery** — one archive, the framework and its installer, from the
+[release](https://github.com/j4ckk0/JToolsFramework/releases/tag/v1.8.0):
+
+```bash
+curl -fsSLO https://github.com/j4ckk0/JToolsFramework/releases/download/v1.8.0/jtools-1.8.0.tar.gz
+tar xzf jtools-1.8.0.tar.gz
+```
+
+**2. Install, and make your project** — `install.sh` asks the project's name and the folder its files go in:
+
+```bash
+jtools-1.8.0/install.sh                                   # asks; or says it all at once:
+jtools-1.8.0/install.sh Bookshelf --dir ~/work/bookshelf
+```
+
+**On Windows**, the same with `.bat` scripts — no Git Bash, no PowerShell script: plain `.bat` files, with the `curl`
+and `tar` Windows 10 comes with. Download `jtools-1.8.0.zip` from the
+[release](https://github.com/j4ckk0/JToolsFramework/releases/tag/v1.8.0), extract it (right-click ▸ *Extract All*),
+and double-click `jtools-1.8.0\install.bat`: it asks the project's name and folder, and offers to put `jtools` on
+your `PATH`. From a command prompt, `jtools-1.8.0\install.bat Bookshelf --dir C:\work\bookshelf` says them at once.
+The steps below give each command for both systems.
+
+The installer puts the framework into your local Maven repository (`~/.m2`) and `jtools` into `~/.local/bin`, then
+makes the project: its files in that folder, its development environment — a JDK, Maven and Node.js of its own, in its
+`external/` — downloaded, and a first build. A minute or two the first time; later projects,
+`jtools new <Name> --dir <folder>`.
+
+```
+bookshelf/
+├── core/       the business: Bookshelf.java, pure Java — every rule, every computation, every state
+├── api/        its HTTP face: BookshelfApi.java — each endpoint asks core and turns its answer into JSON
+├── frontend/   the Angular page: a view, it decides nothing — api.service.ts is its one door to the API
+├── app/        the program: Launcher.java, a WebApp serving the API; its one jar and its distributions
+├── scripts/    linux/ and windows/: setup, build, ci, run, stop, package, release — and jtools
+└── CHANGELOG.md  what each version brought: release takes a version's notes from it
+```
+
+In the project's folder, then:
+
+| Step | Linux | Windows |
+|---|---|---|
+| **3. Run it** — the page opens in your browser; close it, and 15 seconds later the program stops (`--keep-alive` keeps it serving) | `scripts/linux/run.sh` | `scripts\windows\run.bat` |
+| **4. Add a feature**, one layer at a time: a method in `core` decides, an endpoint in `api` translates it to JSON, a method in `api.service.ts` and a view in `frontend` show it — `run` rebuilds when a file changed | | |
+| **5. Test it** — every Java test and the page's | `scripts/linux/build.sh` | `scripts\windows\build.bat` |
+| **6. Ship it** — `releases/bookshelf-0.1.0-linux.tar.gz`, `-macos.tar.gz` and `-windows.zip`, each with its launchers and a trimmed Java runtime: unpack, run, nothing to install | `scripts/linux/package.sh` | `scripts\windows\package.bat` |
+| **7. Release it** — the version's tag, then its notes from `CHANGELOG.md` and the archives' checksums: a GitHub Release when `jtools.conf` names the repository (`RELEASE_GITHUB`), else beside the archives | `scripts/linux/release.sh` | `scripts\windows\release.bat` |
+| **8. Keep it up to date** — the scripts refreshed at the framework version `jtools.conf` names | `scripts/linux/jtools sync` | `scripts\windows\jtools sync` |
+
+The internet is needed the first time: the project's tools and the libraries its build uses (Maven plugins, npm
+packages) are downloaded; the framework itself is in the archive. To change the framework too, clone it instead:
+`git clone`, then `scripts/linux/setup.sh && scripts/install-locally.sh` in the clone, and its
+`devkit/scripts/linux/jtools` is your `jtools`.
+
+[doc/GETTING-STARTED.md](doc/GETTING-STARTED.md) is the same walk in full — what to type, what you should see, the code of
+step 4, what to do when something goes wrong — in fifteen minutes.
 
 ## What it is
 
@@ -57,68 +181,6 @@ Apache License 2.0. Version 1.8.0, on Maven Central (`org.jtools.framework`); th
 [quick start](#quick-start-a-new-project-step-by-step) — also puts it in `~/.m2`. [doc/CONCEPTS.md](doc/CONCEPTS.md) says
 the idea behind it in one page.
 
-## Quick start: a new project, step by step
-
-**0. What you need**: Linux, with `bash`, `curl`, `unzip` and `tar`; or Windows 10 or later, which has what it needs.
-Nothing else — no Java, Maven nor Node.js to install: a project downloads its own into its `external/` folder the
-first time (about 450 MB).
-
-**1. Download the delivery** — one archive, the framework and its installer, from the
-[release](https://github.com/j4ckk0/JToolsFramework/releases/tag/v1.8.0):
-
-```bash
-curl -fsSLO https://github.com/j4ckk0/JToolsFramework/releases/download/v1.8.0/jtools-1.8.0.tar.gz
-tar xzf jtools-1.8.0.tar.gz
-```
-
-**2. Install, and make your project** — `install.sh` asks the project's name and the folder its files go in:
-
-```bash
-jtools-1.8.0/install.sh                                   # asks; or says it all at once:
-jtools-1.8.0/install.sh Bookshelf --dir ~/work/bookshelf
-```
-
-**On Windows**, the same with `.bat` scripts — no Git Bash, no PowerShell script: plain `.bat` files, with the `curl`
-and `tar` Windows 10 comes with. Download `jtools-1.8.0.zip` from the
-[release](https://github.com/j4ckk0/JToolsFramework/releases/tag/v1.8.0), extract it (right-click ▸ *Extract All*),
-and double-click `jtools-1.8.0\install.bat`: it asks the project's name and folder, and offers to put `jtools` on
-your `PATH`. From a command prompt, `jtools-1.8.0\install.bat Bookshelf --dir C:\work\bookshelf` says them at once.
-The steps below give each command for both systems.
-
-It puts the framework into your local Maven repository (`~/.m2`) and `jtools` into `~/.local/bin`, then makes the
-project: its files in that folder, its development environment — a JDK, Maven and Node.js of its own, in its
-`external/` — downloaded, and a first build. A minute or two the first time; later projects,
-`jtools new <Name> --dir <folder>`.
-
-```
-bookshelf/
-├── core/       the business: Bookshelf.java, pure Java — every rule, every computation, every state
-├── api/        its HTTP face: BookshelfApi.java — each endpoint asks core and turns its answer into JSON
-├── frontend/   the Angular page: a view, it decides nothing — api.service.ts is its one door to the API
-├── app/        the program: Launcher.java, a WebApp serving the API; its one jar and its distributions
-├── scripts/    linux/ and windows/: setup, build, ci, run, stop, package, release — and jtools
-└── CHANGELOG.md  what each version brought: release takes a version's notes from it
-```
-
-In the project's folder, then:
-
-| Step | Linux | Windows |
-|---|---|---|
-| **3. Run it** — the page opens in your browser; close it, and 15 seconds later the program stops (`--keep-alive` keeps it serving) | `scripts/linux/run.sh` | `scripts\windows\run.bat` |
-| **4. Add a feature**, one layer at a time: a method in `core` decides, an endpoint in `api` translates it to JSON, a method in `api.service.ts` and a view in `frontend` show it — `run` rebuilds when a file changed | | |
-| **5. Test it** — every Java test and the page's | `scripts/linux/build.sh` | `scripts\windows\build.bat` |
-| **6. Ship it** — `releases/bookshelf-0.1.0-linux.tar.gz`, `-macos.tar.gz` and `-windows.zip`, each with its launchers and a trimmed Java runtime: unpack, run, nothing to install | `scripts/linux/package.sh` | `scripts\windows\package.bat` |
-| **7. Release it** — the version's tag, then its notes from `CHANGELOG.md` and the archives' checksums: a GitHub Release when `jtools.conf` names the repository (`RELEASE_GITHUB`), else beside the archives | `scripts/linux/release.sh` | `scripts\windows\release.bat` |
-| **8. Keep it up to date** — the scripts refreshed at the framework version `jtools.conf` names | `scripts/linux/jtools sync` | `scripts\windows\jtools sync` |
-
-The internet is needed the first time: the project's tools and the libraries its build uses (Maven plugins, npm
-packages) are downloaded; the framework itself is in the archive. To change the framework too, clone it instead:
-`git clone`, then `scripts/linux/setup.sh && scripts/install-locally.sh` in the clone, and its
-`devkit/scripts/linux/jtools` is your `jtools`.
-
-[doc/GETTING-STARTED.md](doc/GETTING-STARTED.md) is the same walk in full — what to type, what you should see, the code of
-step 4, what to do when something goes wrong — in fifteen minutes.
-
 ## The libraries
 
 | Library | What a program gets | Start from |
@@ -129,18 +191,8 @@ step 4, what to do when something goes wrong — in fifteen minutes.
 | `jtools-desktop` | native open, save and folder dialogs, for a program that wants them | `FileDialogs` |
 | `@jtools/web` | the Angular page's side: its presence, the API's refusals as sentences, the menu bar every program has (File ▸ Quit, Settings, Logs, Help ▸ About) | `provideJTools()`, `MenuBar` |
 
-A whole program, its page aside:
-
-```java
-public static void main(String[] args) {
-    WebApp.named("Hello").defaultPort(8089).pageRoot("web")
-          .endpoints(server -> server.get("/api/hello", ex -> Map.of("message", "Hello, " + ex.query("name", "world"))))
-          .launch(args);
-}
-```
-
-[examples/hello](examples/hello) is that program with its page in plain JavaScript; [doc/LIBRARIES.md](doc/LIBRARIES.md)
-says what each library gives in full.
+[A whole program](#a-whole-program) shows `WebApp` at work; [doc/LIBRARIES.md](doc/LIBRARIES.md) says what each library
+gives in full.
 
 ### Architecture
 
