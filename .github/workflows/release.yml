@@ -43,7 +43,9 @@ jobs:
         run: |
           version="${TAG#v}"
           {
-            echo "One archive to start a project on JToolsFramework $version — no clone, nothing to build:"
+            echo "**Start a Java application with a web page as its interface: one archive, no clone, nothing to build.** No Java, Maven or Node.js to install first: your project downloads its own (about 450 MB, the first time)."
+            echo
+            echo "**Linux:**"
             echo
             echo '```bash'
             echo "curl -fsSLO https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/jtools-$version.tar.gz"
@@ -51,10 +53,9 @@ jobs:
             echo "jtools-$version/install.sh        # asks the project's name and the folder its files go in"
             echo '```'
             echo
-            echo "On Windows, with [Git for Windows](https://git-scm.com/download/win): unzip jtools-$version.zip, double-click install.bat."
+            echo "**Windows 10 or later:** download \`jtools-$version.zip\`, extract it, double-click \`install.bat\`. Git is optional."
             echo
-            echo "It installs the framework into ~/.m2 and jtools into ~/.local/bin, then makes the project — its JDK, Maven"
-            echo "and Node.js downloaded into it, built. The guide: [GETTING-STARTED](https://github.com/$GITHUB_REPOSITORY/blob/master/doc/GETTING-STARTED.md)."
+            echo "The installer asks your project's name and folder, then makes and builds it. **New here?** See [what it looks like](https://github.com/$GITHUB_REPOSITORY#readme), then [GETTING-STARTED](https://github.com/$GITHUB_REPOSITORY/blob/master/doc/GETTING-STARTED.md)."
           } > notes.md
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "JToolsFramework $version" --notes-file notes.md
           gh release upload "$TAG" --clobber releases/delivery/jtools-$version.tar.gz releases/delivery/jtools-$version.zip \
